@@ -34,7 +34,7 @@
     "e2e": {
       "skip": "every logr test runs in-process; logr has no end-to-end tests"
     },
-    "coverage": { "changed_lines": 70, "floor": 0, "exclude": ["vendor/**"] },
+    "coverage": { "changed_lines": 70, "floor": 41, "exclude": ["vendor/**"] },
     "vulns": { "fail_on": "high" }
   }
 }
