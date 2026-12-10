@@ -9,6 +9,7 @@ CLAUDE.md
 *.test
 *.out
 coverage.*
+reports/
 
 # SQLite databases (logr-server writes these locally)
 *.db

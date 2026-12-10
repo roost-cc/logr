@@ -53,7 +53,8 @@ A `REGEXP` SQLite scalar function is registered at startup so the filter DSL's `
 
 ## Prerequisites
 
-- Go 1.26+
+- Go 1.26+: builds logr and runs every stage in `.ci-cd.json` (see
+  [Tests](#tests))
 - Docker socket access (only if you use the `docker` connector)
 - Chrome/Node with `--remote-debugging-port` (only if you use the `cdp` connector)
 
@@ -75,6 +76,18 @@ go install github.com/roost-cc/logr/cmd/logr-server@latest
 go install github.com/roost-cc/logr/cmd/logr-in@latest
 go install github.com/roost-cc/logr/cmd/logr-view@latest
 ```
+
+## Tests
+
+`go test ./...` runs every test, and is the pre-push gate. Every test
+runs in-process, so `.ci-cd.json` declares one test stage, `unit`. The
+other stages are `setup` (`go mod download`), `lint` (`gofmt -l .`) and
+`typecheck` (`go vet ./...`). The `unit` stage writes a JUnit report and
+a Cobertura coverage report under `reports/`. Its reporters,
+`go-junit-report` and `gocover-cobertura`, are Go module tools in the
+`tool` block of `go.mod`: `go tool <name>` runs them, and nothing goes on
+`PATH`. The [`ci`](https://github.com/roost-cc/ci-cd) runner can run the
+stages (`ci gate`), but logr does not need it.
 
 ## Configuration
 

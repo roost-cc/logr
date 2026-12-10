@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "project": { "name": "logr" },
+  "targets": { "local": {} },
+  "platforms": ["linux/amd64"],
+  "promotion": "pre-push-gate",
+  "quarantine": "ci/quarantine.json",
+  "stages": {
+    "setup": {
+      "required_tools": ["go"],
+      "commands": ["go mod download"],
+      "lockfiles": ["go.sum"]
+    },
+    "lint": {
+      "required_tools": ["gofmt"],
+      "commands": ["test -z \"$(gofmt -l .)\""]
+    },
+    "typecheck": {
+      "required_tools": ["go"],
+      "commands": ["go vet ./..."]
+    },
+    "unit": {
+      "required_tools": ["go"],
+      "commands": [
+        "mkdir -p reports && rm -f reports/unit.cover",
+        "go test -v -coverprofile=reports/unit.cover ./... > reports/unit.out 2>&1; s=$?; go tool go-junit-report -in reports/unit.out -iocopy -set-exit-code -out reports/unit-junit.xml && test $s -eq 0",
+        "go tool gocover-cobertura < reports/unit.cover > reports/unit-coverage.xml"
+      ],
+      "reports": { "junit": "reports/unit-junit.xml", "coverage": "reports/unit-coverage.xml" }
+    },
+    "integration": {
+      "skip": "every logr test runs in-process; go test ./... runs them all in the unit stage"
+    },
+    "e2e": {
+      "skip": "every logr test runs in-process; logr has no end-to-end tests"
+    },
+    "coverage": { "changed_lines": 70, "floor": 41, "exclude": ["vendor/**"] },
+    "vulns": { "fail_on": "high" }
+  }
+}
