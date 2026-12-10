@@ -22,8 +22,8 @@
     "unit": {
       "required_tools": ["go"],
       "commands": [
-        "mkdir -p reports",
-        "go test -v -coverprofile=reports/unit.cover ./... 2>&1 | go tool go-junit-report -iocopy -set-exit-code -out reports/unit-junit.xml",
+        "mkdir -p reports && rm -f reports/unit.cover",
+        "go test -v -coverprofile=reports/unit.cover ./... > reports/unit.out 2>&1; s=$?; go tool go-junit-report -in reports/unit.out -iocopy -set-exit-code -out reports/unit-junit.xml && test $s -eq 0",
         "go tool gocover-cobertura < reports/unit.cover > reports/unit-coverage.xml"
       ],
       "reports": { "junit": "reports/unit-junit.xml", "coverage": "reports/unit-coverage.xml" }
