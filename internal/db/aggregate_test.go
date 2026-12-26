@@ -11,8 +11,7 @@ import (
 )
 
 // TestStats_plans checks that every stats query with no filter reads logs
-// only through a covering index, and groups and sorts with no temporary B-tree
-// (F-100 D3).
+// only through a covering index, and groups and sorts with no temporary B-tree.
 func TestStats_plans(t *testing.T) {
 	sqlDB := openTestDB(t)
 	for name, q := range map[string]string{

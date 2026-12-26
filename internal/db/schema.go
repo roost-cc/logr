@@ -68,7 +68,7 @@ const readConns = 4
 
 // OpenRead opens a pool of read-only connections to the database at path.
 // In WAL mode its reads run while the write connection from Open writes, so
-// a long query does not hold up ingest (F-100 D4).
+// a long query does not hold up ingest.
 func OpenRead(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite", path+dsnParams+"&_pragma=query_only(1)")
 	if err != nil {
