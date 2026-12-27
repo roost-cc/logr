@@ -152,7 +152,7 @@ func MaxID(ctx context.Context, db *sql.DB) (int64, error) {
 	return id, err
 }
 
-// purgeBatch is the most rows Purge deletes in one transaction (F-100 D5).
+// purgeBatch is the most rows Purge deletes in one transaction.
 // A variable so that a test can make it small.
 var purgeBatch = 10000
 

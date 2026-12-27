@@ -179,7 +179,7 @@ func queryShapes(t *testing.T) []queryShape {
 
 // TestQueryShapes_everyIndexUsed lists each query shape and its plan (go test
 // -v), and fails if an index on logs is in no plan: each index makes ingest
-// slower, so an index no query uses must go (F-100 D3).
+// slower, so an index no query uses must go.
 func TestQueryShapes_everyIndexUsed(t *testing.T) {
 	sqlDB := openTestDB(t)
 	rows, err := sqlDB.Query(`SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'logs' AND sql IS NOT NULL`)
@@ -223,7 +223,7 @@ func hasFullScan(plan string) bool {
 }
 
 // TestQuery_timeSortPlan checks that a sort on log_time with no filter walks
-// logs_time_idx in both directions, with no full scan and no sort step (F-100 D3).
+// logs_time_idx in both directions, with no full scan and no sort step.
 func TestQuery_timeSortPlan(t *testing.T) {
 	sqlDB := openTestDB(t)
 	for _, desc := range []bool{false, true} {
@@ -255,9 +255,9 @@ func TestQuery_tailSourcePlan(t *testing.T) {
 	}
 }
 
-// preF100DDL is the schema before F-100: it has no logs_time_idx and no
-// logs_source_level_idx.
-const preF100DDL = `
+// preIndexDDL is the schema without the newer indexes: it has no logs_time_idx
+// and no logs_source_level_idx.
+const preIndexDDL = `
 	CREATE TABLE logs (
 		id          INTEGER PRIMARY KEY AUTOINCREMENT,
 		ingested_at TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -273,7 +273,7 @@ const preF100DDL = `
 	CREATE INDEX logs_level_idx       ON logs (level);`
 
 // TestMigrate_existingDB checks that Migrate adds the new indexes to a
-// database made by the schema before F-100, and keeps its rows.
+// database made by the schema without these indexes, and keeps its rows.
 func TestMigrate_existingDB(t *testing.T) {
 	sqlDB, err := Open(filepath.Join(t.TempDir(), "logr.db"))
 	if err != nil {
@@ -281,7 +281,7 @@ func TestMigrate_existingDB(t *testing.T) {
 	}
 	defer sqlDB.Close()
 	ctx := context.Background()
-	if _, err := sqlDB.ExecContext(ctx, preF100DDL+`
+	if _, err := sqlDB.ExecContext(ctx, preIndexDDL+`
 		INSERT INTO logs (source, level, message) VALUES ('api', 'info', 'm'), ('web', NULL, 'm');`); err != nil {
 		t.Fatalf("old schema: %v", err)
 	}
@@ -304,7 +304,7 @@ func TestMigrate_existingDB(t *testing.T) {
 }
 
 // TestSources_plan checks that Sources seeks logs_source_idx and never scans
-// the whole logs table (F-100 D2).
+// the whole logs table.
 func TestSources_plan(t *testing.T) {
 	plan := queryPlan(t, openTestDB(t), sourcesSQL)
 	if !strings.Contains(plan, "SEARCH logs USING COVERING INDEX logs_source_idx") {
@@ -316,7 +316,7 @@ func TestSources_plan(t *testing.T) {
 }
 
 // TestPurge_batches checks that Purge deletes old rows in more than one batch
-// until none is left, and keeps every row newer than the cutoff (F-100 D5).
+// until none is left, and keeps every row newer than the cutoff.
 func TestPurge_batches(t *testing.T) {
 	old := purgeBatch
 	purgeBatch = 3
@@ -417,7 +417,8 @@ func startPurge(t *testing.T, ctx context.Context, write, read *sql.DB, old int)
 	return done
 }
 
-// TestPurge_flushBetweenBatches checks D5: while Purge runs, an ingest flush
+// TestPurge_flushBetweenBatches checks that Purge deletes in batches that each
+// release the write connection: while Purge runs, an ingest flush
 // on the same write connection commits between two batches, before Purge
 // returns. If Purge held the connection for the whole delete, the flush would
 // wait for it. Then the test cancels Purge, so that it does not wait for every
@@ -497,8 +498,9 @@ func TestPurge_cancelBetweenBatches(t *testing.T) {
 }
 
 // TestMigrate_afterCancel cancels Migrate on a database with the schema
-// before F-100, with a context that expires after 0, 1 or 5 ms. It checks
-// that a second Migrate after the cancel finishes with every index and row.
+// without the newer indexes, with a context that expires after 0, 1 or 5 ms.
+// It checks that a second Migrate after the cancel finishes with every index
+// and row.
 func TestMigrate_afterCancel(t *testing.T) {
 	indexes := []string{
 		"logs_log_time_idx", "logs_ingested_at_idx", "logs_source_idx",
@@ -512,7 +514,7 @@ func TestMigrate_afterCancel(t *testing.T) {
 				t.Fatalf("Open: %v", err)
 			}
 			defer sqlDB.Close()
-			if _, err := sqlDB.ExecContext(context.Background(), preF100DDL); err != nil {
+			if _, err := sqlDB.ExecContext(context.Background(), preIndexDDL); err != nil {
 				t.Fatalf("old schema: %v", err)
 			}
 			insertRows(t, sqlDB, rows, "", "m")
@@ -542,7 +544,7 @@ func TestMigrate_afterCancel(t *testing.T) {
 }
 
 // TestPurge_plan checks that a purge batch seeks logs_ingested_at_idx and
-// never scans the whole logs table (F-100 D5).
+// never scans the whole logs table.
 func TestPurge_plan(t *testing.T) {
 	plan := queryPlan(t, openTestDB(t), purgeSQL, "2026-01-01T00:00:00Z", purgeBatch)
 	if !strings.Contains(plan, "logs_ingested_at_idx (ingested_at<?)") {

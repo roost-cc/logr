@@ -51,7 +51,7 @@ const aggLimit = 20
 
 // aggSQL builds the SELECT that aggQuery runs. It groups by the columns, not by
 // COALESCE(…, '(none)'), so that an index on the columns gives the groups in
-// order with no temporary B-tree (F-100 D3). A NULL level is one group, and the
+// order with no temporary B-tree. A NULL level is one group, and the
 // SELECT list names it '(none)'. A level with the text '(none)' is a second
 // group with the same key, so the query has no LIMIT: aggQuery merges the two
 // groups, then keeps aggLimit. The source × level query orders by the columns,

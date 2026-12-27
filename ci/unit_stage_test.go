@@ -1,4 +1,4 @@
-// Package ci tests logr's .ci-cd.json. F-218 review round 1: the unit stage
+// Package ci tests logr's .ci-cd.json. The unit stage
 // fails when go test exits non-zero, also when go-junit-report exits 0
 // because the output names no failed test (go dies, or go.mod is stale). It
 // also removes the .cover file of an earlier run. A stub go on PATH stands in

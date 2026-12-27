@@ -83,8 +83,8 @@ func TestOpenRead_poolLimit(t *testing.T) {
 }
 
 // TestOpenRead_flushDuringRead holds a read transaction open on the read pool
-// and checks that an ingest flush on the write connection commits during it
-// (F-100 D4). If the read used the write connection, the flush would wait for
+// and checks that an ingest flush on the write connection commits during it.
+// If the read used the write connection, the flush would wait for
 // it and the test would time out.
 func TestOpenRead_flushDuringRead(t *testing.T) {
 	write, read := openTestPools(t)
